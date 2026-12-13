@@ -3,7 +3,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#060814"><meta name="apple-mobile-web-app-capable" content="yes">
-<title>夜驰 V6.1 · 中国赛道 · NIGHT SHIFT</title>
+<title>夜驰 V6.2 · 中国赛道 · NIGHT SHIFT</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;width:100%;height:100%;background:#060814;color:white;overscroll-behavior:none;overflow:hidden}
@@ -24,7 +24,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0}
 #graphicsIssue p{color:#c4ccd4;margin:8px auto 18px;max-width:24em}
 #retrySmooth{font:700 15px system-ui;color:#0a0e12;background:linear-gradient(110deg,#ffdaaa,#ffa349);border:0;border-radius:5px;padding:13px 24px;cursor:pointer;justify-self:center}
 </style></head><body>
-<div id="safe"><main data-board="https://nightshiftdrive-scores.pages.dev/api"><canvas id="view"></canvas><canvas id="ui" tabindex="0" aria-label="夜驰 Ⅵ。选择横屏或竖屏，选车、选择赛道和赛制。数字键 1 到 4 选车。右上角可切换画质。卡顿、黑屏或闪退时建议选择流畅。纯竞速、道具赛和三圈跑圈赛。榜单可切换地图和模式。自动油门，手动转向，主路自然前行，转向配合漂移或刹车进入捷径，碰墙后向赛道内侧打方向，按住漂移并转向，松开加速。空白处拖动环视，行驶中松手自动回正。键盘 A D 转向，Shift 漂移，空格氮气，道具自动触发，C 切换赛道图，P 暂停，T 单人试驾，H 切换试驾界面。"></canvas><input id="victoryNote" type="text" aria-label="榜单留言，最多十二字" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" hidden><section id="graphicsIssue" role="alert" hidden><strong>游戏画面暂时中断</strong><p>可以稍等片刻，让画面自动恢复。<br>重新加载会返回首页，本局进度将丢失。</p><button id="retrySmooth" type="button">用流畅画质重新加载</button></section></main></div>
+<div id="safe"><main data-board="https://nightshiftdrive-scores.pages.dev/api"><canvas id="view"></canvas><canvas id="ui" tabindex="0" aria-label="夜驰 Ⅵ。选择横屏或竖屏，选车、选择赛道和赛制。数字键 1 到 4 选车。右上角可切换画质。卡顿、黑屏或闪退时建议选择流畅。纯竞速、道具赛和三圈跑圈赛。榜单可切换地图和模式。自动油门，手动转向，主路自然前行，转向配合漂移或刹车进入捷径，擦墙时松开方向或朝路内转向脱离，按住漂移并转向，松开加速。空白处拖动环视，行驶中松手自动回正。键盘 A D 转向，Shift 漂移，空格氮气，道具自动触发，C 切换赛道图，P 暂停，T 单人试驾，H 切换试驾界面。"></canvas><input id="victoryNote" type="text" aria-label="榜单留言，最多十二字" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" hidden><section id="graphicsIssue" role="alert" hidden><strong>游戏画面暂时中断</strong><p>可以稍等片刻，让画面自动恢复。<br>重新加载会返回首页，本局进度将丢失。</p><button id="retrySmooth" type="button">用流畅画质重新加载</button></section></main></div>
 <div id="welcome" role="status"><strong>NIGHTSHIFT <em>VI</em></strong><i></i>正在准备赛道</div>
 <script>
 // NIGHT SHIFT • original score, interactive driveline and race cues.
@@ -2708,7 +2708,7 @@ function act(id){
  else if(id==='start')start();
  else if(id==='tour')start(true);
  else if(id==='eye'&&scenic&&phase==='race'){cleanView=!cleanView;areas.length=0}
- else if(id==='resume'){audio.unlock();setMode(was)}
+ else if(id==='resume'){racePlayer.unattended=false;audio.unlock();setMode(was)}
  else if(id==='radar'&&!scenic)expandedMap=!expandedMap;
  else if(id==='history'){rankList=readRanks();setMode('history');audio.menu?.('history')}
  else if(id==='sound'){mute=!mute;if(!mute)audio.unlock();audio.setMuted(mute)}
@@ -2729,14 +2729,19 @@ function step(dt){
   else if(ceil(count)!==sec)audio.cue('tick')
  }else if(phase==='race'){
   if((mode!==2||racePlayer.laps===2)&&d>N-49&&(!photoFilm.length||elapsed-photoFilm.at(-1).t>.011))photoFrame();
-  drive(dt);if(phase==='race')advanceFX(dt)
+  drive(dt);if(phase==='race'){advanceFX(dt);if(!scenic&&unattended(dt))pause()}
  }
 }
 
-// The main road continues tangent to the entry. The green lane peels
-// out first. Further into the bend the main road swings around it.
-// A common offset keeps the island and both road edges in register.
-function cutOffset(delta){return delta?-10*Math.tanh(delta*.1):0}
+// The two paved lanes share their first metres. Carry the through road
+// straight past the gore, then swing it out. The short lane takes the
+// initial lateral movement; the median tip sits off the through line.
+const splitWidth=52, splitNose=16.15;
+function cutOffset(delta){
+ if(!delta)return 0;
+ const q=abs(delta),peel=q/Math.sqrt(Math.sqrt(1+(q/19)**4));
+ return -Math.sign(delta)*(peel-9*(max(0,q-10)/42)**2)
+}
 function roadSide(z,cut){
  const delta=forkShift(z);
  return cutOffset(delta)+(cut?0:delta)
@@ -2745,11 +2750,14 @@ function courseFork(start,end,side){
  const length=end-start;
  let extra=0,m=0,c=0;
  for(let i=1;i<=128;i++){
-  const q=52*sin(PI*i/128)**2,t=cutOffset(q),u=q+t;
+  const q=splitWidth*sin(PI*i/128)**2,t=cutOffset(q),u=q+t;
   extra+=Math.hypot(length/128,u-m)-Math.hypot(length/128,t-c);
   m=u;c=t
  }
- return {start,end,side,shortSave:Math.round(extra)}
+ const at=q=>start+Math.asin(Math.sqrt(q/splitWidth))*length/PI;
+ // Until the divider, the asphalt is continuous. Leave room for the nose
+ // of a turning car, even with one full physics step of overshoot.
+ return {start,end,side,nose:at(splitNose),close:at(11.6),shortSave:Math.round(extra)}
 }
 const courseBranches=[
  [courseFork(224,416,1),courseFork(1312,1536,-1),courseFork(2704,2928,-1)],
@@ -2763,17 +2771,26 @@ function courseRamps(){return courseJumps[mapId]}
 function forkShift(z){
  for(const f of courseForks()){
   if(z<=f.start)break;
-  if(z<f.end)return -f.side*52*sin(PI*(z-f.start)/(f.end-f.start))**2
+  if(z<f.end)return -f.side*splitWidth*sin(PI*(z-f.start)/(f.end-f.start))**2
  }
  return 0
 }
-// Feed the selected road's bend to the tyres. No target X or AI heading.
-function laneCurvature(z,short){
- let k=mapId===3?passBend(z)*.51:curve(z)/270;
+// Preserve tyre grip on the flared apron. After the divider the normal
+// curve load takes over again. No correction to a target lateral position.
+function splitGrip(z){
+ for(const f of courseForks()){
+  if(z<f.start-74)break;
+  if(z<=f.nose+23)return smoothUnit((z-f.start+74)/33)*smoothUnit((f.nose+23-z)/24)
+ }
+ return 0
+}
+function laneCurvature(z,short,grip=splitGrip(z)){
+ let k=(mapId===3?passBend(z)*.51:curve(z)/270)*(1-.62*grip);
  for(const f of courseForks()){
   if(z<f.start)break;
   if(z>=f.end)continue;
-  k+=.206*(roadSide(z+1,short)-2*roadSide(z,short)+roadSide(z-1,short));
+  const load=roadSide(z+1,short)-2*roadSide(z,short)+roadSide(z-1,short);
+  k+=(.206-(short?.118:.15)*grip)*load;
   break
  }
  return clamp(k,-.0075,.0075)
@@ -2796,30 +2813,34 @@ function rampHeight(z){
 }
 function courseReset(car){
  Object.assign(car,{height:0,tilt:0,air:false,skipAirCam:false,flight:0,land:0,short:false,shortcut:null,
-  takeoff:0,airTime:0,airDuration:0,rampAt:-100,laps:0,turn:0,choice:0,turnAge:0,turnHold:0,forkReady:0})
+  joinAt:-100,wallTime:0,scrape:0,impactSide:0,idle:0,idleHits:0,unattended:false,takeoff:0,airTime:0,airDuration:0,rampAt:-100,laps:0,turn:0,choice:0,turnAge:0,turnHold:0,forkReady:0})
 }
-// The final 52 metres are a steering window, not a lane detector. Neither
-// impacts, the road normal, a lead car nor a brake press is a turn command.
+// A driver can still signal a turn on the common apron. The sign,
+// thumb indicator and steering simulation all use the same cut-off.
 function approachingFork(z,range=106){
- for(const f of courseForks())if(z<f.start)return f.start-z<=range?f:null;
+ for(const f of courseForks())if(z<f.close)return f.start-z<=range?f:null;
  return null
 }
 function clearChoice(c){
  c.choice=c.turnAge=c.turnHold=c.forkReady=0
 }
 function courseChoice(c,dt){
- const f=approachingFork(c.d,52);
- if(!f||c.air||c.wall){clearChoice(c);return}
- // Only a deliberate turn toward the cut can arm it. A brake press, a
- // nudge from a passing driver or driving in the slipstream cannot.
- if(c.turn*f.side<-.07){clearChoice(c);return}
+ const f=approachingFork(c.d,65);
+ if(!f||c.air||c.wall||c.shortcut){clearChoice(c);return}
+ const steer=c.turn*f.side;
+ if(steer<-.085){clearChoice(c);return}
+ // Remember a short, deliberate touch even when the player has already
+ // released the drift or brake. Merely being pushed to the right spot
+ // (including by a car in front) never counts as a steering gesture.
  c.turnHold=max(0,c.turnHold-dt);c.forkReady=max(0,c.forkReady-dt);
- if(c.turn*f.side>.16){
+ if(steer>.17){
   c.turnAge+=dt;
-  if(c.turnAge>=.052)c.turnHold=.18;
-  if((drifting&&raceFlick===f.side)||(brake&&c.v<=210/3.6))c.forkReady=.26
+  if(c.turnAge>=.065)c.turnHold=.88;
+  if((drifting&&raceFlick===f.side)||(brake&&c.v<=210/3.6))c.forkReady=.88
  }else c.turnAge=0;
- c.choice=c.turnHold>0&&c.forkReady>0&&c.x*f.side>.92&&c.dx*f.side>-.55?f.side:0
+ const separation=abs(forkShift(c.d));
+ const aligned=c.x*f.side>=max(.84,separation-5.1)&&c.dx*f.side>=-.7;
+ c.choice=c.turnHold>0&&c.forkReady>0&&aligned?f.side:0
 }
 function courseBotLine(car,z=car.d){
  const list=courseForks();
@@ -2852,11 +2873,18 @@ function courseAdvance(car,dt,forward=car.v){
  car.d+=dist;
  for(const f of courseForks()){
   if(f.start>car.d)break;
-  if(old<f.start&&f.start<=car.d&&car.shortcut!==f){
-   const enter=car.id?courseBotLine(car,old)===f.side&&car.x*f.side>=1.56:car.choice===f.side;
-   if(enter){car.shortcut=f;if(!car.id)audio.cue('pickup')}
-   if(!car.id)clearChoice(car)
-  }
+  if(old>=f.close||car.shortcut)continue;
+  const enter=car.id?old<f.start&&courseBotLine(car,old)===f.side&&car.x*f.side>=1.56:car.choice===f.side;
+  if(enter){
+   // Change lane coordinates, not the position in the world. A late
+   // choice must not teleport across a divider or credit missed metres.
+   if(old>f.start)car.x+=forkShift(old);
+   car.shortcut=f;
+   if(!car.id){
+    car.joinAt=old;audio.cue('pickup');
+    clearChoice(car)
+   }
+  }else if(car.d>=f.close&&!car.id)clearChoice(car)
  }
  courseBranch(car);
  if(car.shortcut&&car.d>=car.shortcut.end+8)car.shortcut=null;
@@ -2959,7 +2987,7 @@ function passPoint(s,x){
  return {x:f.x+f.c*x,z:f.z-f.b*x}
 }
 function passView(s,menu){
- const slope=menu?0:playSide(s+.5,racePlayer)-playSide(s-.5,racePlayer);
+ const slope=menu?0:forkSlope(s,racePlayer);
  return passFrame(s).h+Math.atan(slope)
 }
 function passParams(s,menu){
@@ -4876,20 +4904,31 @@ function trackMesh(){
  }
  function junction(f,s){
   const side=f.side,green=0x55ffca,white=0xe7eff1;
-  // The approach encodes the same two options as the selector and map.
-  if(s>=f.start-64&&s<=f.start+16){
+  // Follow the actual lane centres on the widening deck. The through
+  // arrows carry straight on; only the cyan arrows flare out to the side.
+  if(s>=f.start-64&&s<=f.nose+8){
+   const cut=z=>side*(3.92-2.84*smoothUnit((z-f.start)/27));
    for(let j=0;j<2;j++){
-    const z=s+8*j,aim=side*(s<f.start?1.15:.13);
-    paint(3.7*side,z,1.68,5.7,green,aim);
-    paint(-3.7*side+forkShift(z),z,1.68,5.7,white,forkShift(z+5.7)-forkShift(z))
+    const z=s+8*j,h=4.62;
+    if(z>f.nose+8)break;
+    paint(cut(z),z,1.34,h,green,z<f.start?.81*side:cut(z+h)-cut(z));
+    paint(forkShift(z)-side*1.89,z,1.25,h,white,forkShift(z+h)-forkShift(z))
+   }
+  }
+  // Tapered painted buffer. No poles or sign supports in front of the car.
+  if(s<=f.nose&&s+16>f.nose){
+   for(let i=0;i<6;i++){
+    const z=f.nose-14.4+i*2.32;
+    const pt=(k,q)=>[forkShift(z+q)*.5+k*(.29+.19*i),.047,z+q];
+    for(const k of [-1,1])quad(pt(0,0),pt(k,.92),pt(k,1.36),pt(0,.44),0xf5e9cd,10)
    }
   }
   for(let z=s;z<s+16;z+=4){
    let lo=z,hi=z+4,d=abs(forkShift(lo)),D=abs(forkShift(hi));
-   if(max(d,D)<=16.15)continue;
-   if(min(d,D)<=16.15){
-    const t=(16.15-d)/(D-d);
-    if(d<D){lo=z+4*t;d=16.15}else{hi=z+4*t;D=16.15}
+   if(max(d,D)<=splitNose)continue;
+   if(min(d,D)<=splitNose){
+    const t=(splitNose-d)/(D-d);
+    if(d<D){lo=z+4*t;d=splitNose}else{hi=z+4*t;D=splitNose}
    }
    // Both inward-facing concrete barriers narrow to a shared swept nose.
    for(let b of [0,1]){
@@ -4934,29 +4973,31 @@ function trackMesh(){
      }
     }
    }
-   if(d<=23&&D>23){
-    // A slim steel sign wholly within the island. One pair of arrows faces
-    // the approach, with the shortcut beacon matching the in-game prompt.
-    const z=hi,x=-side*D*.5;
-    for(let k of [-1,1]){
-     const arrow=k===side?green:white;
-     beam(x+k*1.63-.09,x+k*1.63+.09,.15,4.27,z+.08,z+.28,0x405262,0x172436,0x808793);
-     screenPanel(x+k*1.88,x+k*2.21,4.34,4.54,z,arrow,6);
-     for(let i=0;i<2;i++){
-      let a=x+k*(.35+i*1.13),b=a+k*.78;
-      for(let h of [-1,1]){
-       let y=3.38+h*.64;
-       quad([a,y,z],[a+k*.46,y,z],[b+k*.46,3.38,z],[b,3.38,z],arrow,6)
+   if(d<=19&&D>19){
+    // Separate shoulder markers leave the through road open to sight.
+    const z=hi;
+    for(const k of [-1,1]){
+     const x=k===side?side*8.03:-side*(D+8.03),arrow=k===side?green:white;
+     // Tessellate the chevrons into their backing. Overlaid coplanar
+     // decals break into stripes at distance on 16-bit depth buffers.
+     const dark=0x0a1622;
+     beam(x-.085,x+.085,0,1.56,z+.06,z+.24,0x485668,0x22354a);
+     screenPanel(x-1.13,x+1.13,1.62,1.79,z,dark);
+     screenPanel(x-1.13,x+1.13,2.93,3.15,z,dark);
+     for(const h of [-1,1]){
+      const y=2.36+h*.57;
+      const xy=(a,Y)=>[x+k*a,Y,z];
+      const end=[-1.13,-.92,-.55,.02,.39,1.13];
+      const tip=[-1.13,-.36,.01,.58,.95,1.13];
+      for(let j=0;j<5;j++){
+       quad(xy(end[j],y),xy(end[j+1],y),xy(tip[j+1],2.36),xy(tip[j],2.36),j%2?arrow:dark,j%2?6:0)
       }
      }
-     screenPanel(x+k*.06,x+k*2.43,2.44,2.54,z,arrow,6)
+     screenPanel(x-1.13,x+1.13,1.54,1.62,z,arrow,6)
     }
-    beam(x-2.55,x+2.55,2.34,4.34,z+.12,z+.5,0x081522,0x344455,0x486078);
-    screenPanel(x-.51,x+.51,.57,2.35,z,0x243142);
-    for(let y of [.71,1.23,1.75])screenPanel(x-.5,x+.51,y,y+.19,z-.04,0xffb337,6)
    }
-   if(d===16.15||D===16.15){
-    const z=d===16.15?lo:hi,x=-side*8.075;
+   if(d===splitNose||D===splitNose){
+    const z=d===splitNose?lo:hi,x=-side*splitNose*.5;
     screenPanel(x-.18,x+.18,0,1.38,z-.04,0xffca54,6);
     for(let y of [.12,.52,.92])screenPanel(x-.19,x+.19,y,y+.2,z-.12,0x172332);
     pointLight(x,1.37,z,'#ffb842',1.1)
@@ -5812,7 +5853,7 @@ function vehicle(M,eye,X,Z,a,bot,mirror,s,menu){
   L[j+12]=M[j+12]+M[j]*X+M[8+j]*Z+M[4+j]*y
  }
  let xx=eye[0]-X,zz=eye[2]-Z;
- renderer.draw(L,{model:modelFor(bot?.id||0),sunOn:litCar,sunGrid:sunGridValues,world:[X,y,Z,a,tilt],heading:a+(mapId===3?passView(s,menu):Math.atan(menu?tangent(s):bendSlope(s,racePlayer))*.82),eye:[xx*c-zz*b,eye[1]-y,xx*b+zz*c],mirror,rival:!!bot,brake:bot?false:brake,boost:bot?bot.boost:boost,distance:s+Z,speed:menu?0:bot?bot.v:v,steer:bot?bot.dx*.06:menu?0:(car.rack||0)*1.21-driftAngle*2.16,tunnel:tube(s+Z)?1:0,time,mapId,id:bot?bot.id:0,lod:!!bot&&(eye[2]===-2.42||abs(Z)>[7,14,25][tier]||(mirror&&abs(Z)>10)),shield:0})
+ renderer.draw(L,{model:modelFor(bot?.id||0),sunOn:litCar,sunGrid:sunGridValues,world:[X,y,Z,a,tilt],heading:a+(mapId===3?passView(s,menu):Math.atan(menu?tangent(s):bendSlope(s,racePlayer))*.82),eye:[xx*c-zz*b,eye[1]-y,xx*b+zz*c],mirror,rival:!!bot,brake:bot?!!bot.braking:brake,boost:bot?bot.boost:boost,distance:s+Z,speed:menu?0:bot?bot.v:v,steer:bot?bot.dx*.06:menu?0:(car.rack||0)*1.21-driftAngle*2.16,tunnel:tube(s+Z)?1:0,time,mapId,id:bot?bot.id:0,lod:!!bot&&(eye[2]===-2.42||abs(Z)>[7,14,25][tier]||(mirror&&abs(Z)>10)),shield:0})
 }
 // Bake the hills once in the track VBO. At runtime subtract the grade
 // tangent at the player so the chase camera follows the road naturally.
@@ -5986,7 +6027,7 @@ function drawWorld(){
   return [W*.5*(1+(V[0]*X+V[4]*Y+V[8]*Z+V[12])/w),H*.5*(1-(V[1]*X+V[5]*Y+V[9]*Z+V[13])/w),w]
  }
  g.save();g.globalCompositeOperation='lighter';
- function lamps(X,Z,o,id,y,tilt){
+ function lamps(X,Z,o,id,y,tilt,slowing=false){
   const isAI=id!==0,model=modelFor(id),spec=cars[model];
   let c=cos(o),b=sin(o),side=(eye[2]-Z)*c+(eye[0]-X)*b,back=side<0;
   if(abs(side)<1.5)return;
@@ -5996,7 +6037,7 @@ function drawWorld(){
    if(n<1)continue;let w=scale*H*.5/n;
    if(isAI&&n>r&&abs(l-W/2)<H*scale*.09&&m>H*.5)continue;
    if(((eye[0]-X)*c-(eye[2]-Z)*b)*k<-abs(side)*1.45)continue;
-   let col=back?brake&&!isAI?'#ff2926ee':'#ff192567':'#90caff9e';
+   let col=back?(isAI?slowing:brake)?'#ff2926ee':'#ff192567':'#90caff9e';
    glow(l,m,.71*w,.31*w,col);glow(l,m,1.74*w,.042*w,back?'#ff07354b':'#b7e9ff50');
    if(back&&boost&&!isAI&&!film&&(model!==1||k<0)){
     const [ex,ey,ez]=spec.exhaust,tip=ez-1.24-.28*sin(time*51);
@@ -6020,7 +6061,7 @@ function drawWorld(){
   }
  }
  g.globalAlpha=dark?1:mapId===1?.21:.4;
- for(const {cx,z,o,b} of foes)if(abs(z)<70&&(mapId!==3||abs(trackDelta(d,b.d))<74))lamps(cx,z,o,b.id,b.height||0,b.tilt||0);
+ for(const {cx,z,o,b} of foes)if(abs(z)<70&&(mapId!==3||abs(trackDelta(d,b.d))<74))lamps(cx,z,o,b.id,b.height||0,b.tilt||0,b.braking);
  lamps(0,0,myaw,0,rise,menu?0:racePlayer.tilt||0);g.restore();
  if(!menu&&!film){
   paintFX(screen,scale,eye,myaw,foes);
@@ -6295,7 +6336,13 @@ function filmTitles(w,h){
  if(tapeTime>photoLimit-.3)box(0,0,w,h,'rgba(3,8,13,'+clamp((tapeTime-photoLimit+.3)*2.55)+')')
 }
 function playSide(s,car){return roadSide(s,!!car?.short)}
-function bendSlope(s,car){return tangent(s)+(playSide(s+.5,car)-playSide(s-.5,car))}
+function forkSlope(s,car){
+ const heading=playSide(s+.5,car)-playSide(s-.5,car);
+ if(!car?.short||car.joinAt==null||car.joinAt<=car.shortcut?.start||s>=car.joinAt+12)return heading;
+ const thru=roadSide(s+.5,false)-roadSide(s-.5,false);
+ return mix(thru,heading,smoothUnit((s-car.joinAt)/12))
+}
+function bendSlope(s,car){return tangent(s)+forkSlope(s,car)}
 function worldSide(z,X,short=false){
  return worldAbs(z,X+roadSide(z,short))
 }
@@ -6560,6 +6607,135 @@ function boardRowText(s,x,y,span,size,color,style=500){
  g.translate(x,y);g.scale(f,1);type(s,0,0,size,color,'left',style);g.restore()
 }
 
+// A single draw per race, including all three laps. Most races are always
+// clean. Waiting on a wall never grants more rolls or slows the whole field.
+let traffic;
+function resetIncidents(){
+ const roll=Math.random();
+ traffic={
+  eligible:roll<.43,at:roll<.13?N*raceLaps()*(.07+.57*Math.random()):Infinity,
+  impact:false,next:0,until:0,active:null
+ };
+ for(const b of bots){b.scrape=b.impactSide=0;b.braking=false}
+}
+function trafficImpact(before,after){
+ const t=traffic;
+ if(!t.eligible||t.impact||!bots.length||before<18||before-after<max(8,before*.18))return;
+ t.impact=true;
+ // Give the driver a moment to regain the wheel. If the pack has already
+ // gone or this section isn't safe, abandon the opportunity.
+ t.next=elapsed+.24+.48*Math.random();t.until=t.next+9
+}
+function incidentSpace(start,end,carStart=start){
+ if(start<170||end>N-125)return false;
+ for(const f of courseForks())if(start<f.end+18&&end>f.start-76)return false;
+ for(const z of courseRamps())if(start<z+80&&end>z-32)return false;
+ if(mode===1)for(let i=0;i<gates.length;i+=3){
+  const z=gates[i].d;
+  // Only the swerving car needs a clear stretch between item pickups.
+  if(z>=carStart-3&&z<=end+3)return false
+ }
+ return true
+}
+// A car may only run wide on its own side of the track, into open space.
+function outsideFree(b,side,inside=null){
+ for(const other of raceField){
+  if(other===b||other.finish||other===inside&&side*(b.x-other.x)>=2.04)continue;
+  const gap=trackDelta(b.d,other.d);
+  if(gap>-16&&gap<10&&side*(other.x-b.x)>-2.45)return false
+ }
+ return true
+}
+// A tight, side-by-side overtake can lead to a brush before the car
+// runs wide. Only a close pair already on this stretch can set it up.
+function insideRival(b,side){
+ for(const other of bots){
+  if(other===b||other.finish||other.laps!==b.laps||other.short||other.air||
+     other.boost||other.slow||other.turbo||other.smokeTime||abs(other.v-b.v)>6)continue;
+  const width=side*(b.x-other.x);
+  if(abs(b.d-other.d)<2.8&&width>=2.45&&width<=3.52)return other
+ }
+ return null
+}
+function trafficStep(dt){
+ const t=traffic,p=racePlayer;
+ if(!t.eligible||!bots.length||elapsed<t.next)return;
+ // Missing a recovery window must not cancel an already scheduled error.
+ const recovery=t.impact&&elapsed<t.until;
+ if(!recovery&&progressOf(p)<t.at){
+  if(t.impact&&t.at===Infinity)t.eligible=false;
+  return
+ }
+ t.next=elapsed+.16;
+ if(p.wall||p.air||p.short||p.v<18)return;
+ let chosen=null,peer=null,best=Infinity;
+ for(const b of bots){
+  if(b.finish||b.laps!==p.laps||b.air||b.short||b.boost||b.turbo||b.slow||b.smokeTime||b.v<32||b.v>78)continue;
+  const gap=b.d-p.d,contactGap=gap+(b.v-p.v)*.55;
+  if(gap<17||gap>82||contactGap<13||contactGap>86)continue;
+  if(mapId===3&&abs(passFrame(b.d+20).h-passFrame(p.d).h)>.88)continue;
+  // Reserve enough pavement for the approach, the scrape and acceleration.
+  if(abs(b.x)<2.35||!outsideFree(b,Math.sign(b.x))||!incidentSpace(p.d,b.d+96,b.d))continue;
+  const inside=insideRival(b,Math.sign(b.x));
+  const pair=inside&&incidentSpace(p.d,b.d+121,b.d)?inside:null;
+  const weight=abs(contactGap-38)+Math.random()*16-(pair?11:0);
+  if(weight<best){chosen=b;peer=pair;best=weight}
+ }
+ if(!chosen)return;
+ t.eligible=false;
+ t.active={car:chosen,peer,duel:!!peer,side:Math.sign(chosen.x),age:0,contact:false,
+   coast:.84+Math.random()*.40+(recovery?.22:0),crawl:10+Math.random()*4};
+ chosen.pass=chosen.burst=0;chosen.boost=false;
+ chosen.wait=max(chosen.wait,2)
+}
+function incidentDrive(b,dt){
+ const e=traffic.active;
+ if(!e||b!==e.car)return false;
+ const side=e.side,edge=mapId===3?passWidth(b.d)-1.16:6.62;
+ e.age+=dt;
+ if(!e.contact){
+  // If the neighbour pulls away before actual contact, end the pass
+  // normally. No one slows down just because a collision was predicted.
+  if(e.duel){
+   const a=e.peer,clearance=side*(b.x-a.x);
+   if(e.age>.28||a.finish||abs(a.d-b.d)>4.2||a.air||a.boost||!outsideFree(b,side,a)){
+    traffic.active=null;return false
+   }
+   b.dx+=(-side*6.8-b.dx)*(1-exp(-16*dt));
+   const move=b.dx*dt;
+   if(clearance+side*move<=2.2){
+    b.x=a.x+side*2.2;b.v*=.90;b.dx=side*3.8;
+    b.braking=true;e.duel=false;e.age=0
+   }else b.x+=move;
+   courseAdvance(b,dt);
+   return true
+  }
+  // Abort if a passer slips outside before contact. No warp to the wall.
+  if(e.age>.82||!outsideFree(b,side,e.peer)){
+   b.braking=false;traffic.active=null;return false
+  }
+  b.dx+=(side*8.8-b.dx)*(1-exp(-9*dt));
+  b.x+=b.dx*dt;
+  b.braking=side*b.x>edge-1.6;
+  if(side*b.x>=edge){
+   b.x=side*edge;b.dx=-side*2.55;
+   b.v=max(e.crawl,b.v*.36);b.scrape=1;b.impactSide=side;
+   e.contact=true;e.age=0
+  }
+ }else{
+  b.scrape=clamp(1-e.age/.40);b.braking=e.age<e.coast;
+  // Rebound less than a metre. Keep the passing lane free while the
+  // engine picks up, then hand back to the usual avoidance and pace AI.
+  b.dx*=exp(-3.45*dt);
+  b.x=clamp(b.x+b.dx*dt,-edge,edge);
+  if(b.braking)b.v+=(e.crawl-b.v)*(1-exp(-7*dt));
+  else b.v+=19*dt;
+  if(e.age>=e.coast+.78)traffic.active=null
+ }
+ courseAdvance(b,dt);
+ return true
+}
+
 // SI units, course coordinates. Host runs drive() at <= 1/90 s.
 let turbo=0, drafting=false, smokeTime=0, smokeHits=0, smokeClouds=[];
 let smokeWaves=[],smokeResistance=0,lastSmoke=null;
@@ -6605,6 +6781,7 @@ function resetRace(){
  racePlayer={id:0,wall:0,rack:0,x:0,d:0,dx:0,v:0,shield:0,finish:0,row:0};
  raceField=[racePlayer,...bots];
  for(const car of raceField)courseReset(car);
+ resetIncidents();
  gates=[];
  if(mode===1){
   // First two centre lanes introduce boost, then smoke. Later rows vary by route.
@@ -6710,6 +6887,7 @@ function raceAhead(me){
 function raceBot(b,dt){
  if(b.finish){b.d=min(N+230,b.d+b.v*dt);return}
  b.resist=max(0,b.resist-dt);b.slow=max(0,b.slow-dt);b.turbo=max(0,b.turbo-dt);
+ if(incidentDrive(b,dt))return;
  const bend=curve(b.d+24),gap=raceAhead(b),branch=courseBotLine(b);
  b.pass-=dt;b.burst-=dt;b.wait-=dt;
  // Look for space on both sides before overtaking. Hold the line throughout a pass.
@@ -6849,23 +7027,25 @@ function raceContacts(){
 // Steering changes the direction of travel. Work in a road-relative frame:
 // subtract the angle swept by the lane, then integrate the actual transverse
 // and forward components of the velocity. No centre-line target or lane snap.
-function steerPlayer(dt,steer,curvature,oldSpeed){
+function steerPlayer(dt,steer,curvature,oldSpeed,apron){
  const car=racePlayer;
  car.turn=steer;
  car.rack+=(steer-car.rack)*(1-exp(-dt*(steer*car.rack<0?32:23)));
+ car.scrape=max(0,car.scrape-dt*2.95);
  if(car.wall){
-  const side=car.wall;
-  if(steer*side>=-.055){
-   // Friction progressively scrubs off the remaining forward momentum.
-   // Neither throttle, nitro nor holding into the rail can pull us clear.
-   v=max(0,v-(54+.56*v)*dt);dx=0;boost=false;
-   x+=(side*(freeWidth(driftAngle)-.012)-x)*(1-exp(-dt*9));
+  const side=car.wall,pressure=steer*side;
+  car.wallTime+=dt;
+  // A glance scrubs the normal component once. Continued pressure costs
+  // speed but never locks the throttle. Countersteering works immediately.
+  if(pressure>.07||pressure>=-.055&&car.wallTime<.115){
+   const crawl=13.8-3.1*clamp(pressure);
+   v+=(crawl-v)*(1-exp(-dt*(1.15+1.16*clamp(pressure))));
+   dx=0;boost=false;
+   x=side*min(abs(x),freeWidth(driftAngle)-.05);
    return v
   }
-  // The driver is steering off the rail. Give the tyres immediate bite,
-  // including at a standing start, so a short thumb movement is sufficient.
   car.wall=0;car.rack=steer;
-  dx=-side*max(oldSpeed,.01)*.148
+  dx=-side*oldSpeed*(pressure<-.055?.115:.057)
  }
  const air=car.air,ice=mapId===2;
  const grip=tune.traction*(ice?.88:1);
@@ -6874,30 +7054,61 @@ function steerPlayer(dt,steer,curvature,oldSpeed){
   baseRate*(drifting?.77*car.rack+.20*raceFlick:car.rack)*(brake?1.15:1);
  // Previously a released wheel bled ~94% of the heading error per
  // second. Keep momentum on release, with modest tyre slip damping.
- const damping=air?.34:drifting?1.66:(.63+.007*v)*grip;
+ // Tarmac on the flared approach damps residual slip when the thumb
+ // relaxes. Maintain full control; there is no target path or heading.
+ const damping=air?.34:(drifting?1.66:(.63+.007*v)*grip)+apron*(1.62-1.22*abs(steer));
  const prev=Math.asin(clamp(dx/max(.01,oldSpeed),-.31,.31));
  const decay=exp(-dt*damping);
  const angle=clamp(prev*decay+(yawRate-curvature*v)*(1-decay)/damping,-.29,.29);
  dx=v*sin(angle);
  x+=dx*dt;
  const edge=freeWidth(angle+driftAngle);
+ // Between the two painted routes the pavement is continuous. Let the
+ // tyres roll onto the flare. Only the real shoulder and divider can hit.
  if(abs(x)>edge){
   const side=Math.sign(x);
+  for(const f of courseForks()){
+   if(d<f.start)break;
+   if(d>=f.end||side!==(car.short?-f.side:f.side))continue;
+   const stem=f.nose-f.start;
+   if(d>f.start+stem-1.95&&d<f.end-stem+1.95)break;
+   const extra=abs(forkShift(d));
+   if(abs(x)>edge+extra)break;
+   if(d<f.nose&&dx*side>0){
+    // Scrub lateral slip on the painted taper until either a late turn
+    // succeeds or the front bumper reaches the actual median.
+    dx*=exp(-dt*(7+18*clamp(abs(x)-edge)));
+    // Avoid a one-frame snap on an extremely late, full-lock approach.
+    const excess=max(0,abs(x)-edge-.18);
+    x-=side*excess*(1-exp(-dt*min(18,6+12*smoothUnit((d-f.close)/6))))
+   }
+   return v*cos(angle)
+  }
   x=side*(edge-.012);
   if(air){dx=0;return v}
-  // If the player is already countersteering, a graze costs speed without
-  // trapping the vehicle. A direct impact needs a turn back onto the road.
-  const severity=clamp(abs(dx)/12);
+  const severity=clamp(max(0,side*dx)/13),before=v;
   if(raceBump<=0){
-   v*=.85-.24*severity;hit=.48+.45*severity;
-   audio.cue('wall')
+   // Lose 7% in a light brush, up to 46% on a hard strike. A second
+   // overlapping rail segment cannot charge the same impact twice.
+   v*=.93-.39*severity;
+   hit=.18+.53*severity;car.scrape=.5+.5*severity;car.impactSide=side;
+   car.idleHits++;audio.cue('wall');trafficImpact(before,v)
   }
-  raceAbortDrift();raceBump=.46;boost=false;car.forkReady=0;
-  if(steer*side<-.055||dx*side<-.5)dx=-side*max(abs(dx),v*.105);
-  else{car.wall=side;dx=0}
+  raceAbortDrift();raceBump=.44;boost=false;clearChoice(car);
+  if(steer*side<-.055||dx*side<-.5)dx=-side*max(abs(dx)*.56,v*.106);
+  else{car.wall=side;car.wallTime=0;dx=0}
   return v
  }
  return v*cos(angle)
+}
+// Repeated unattended contacts must not turn the throttle into an autopilot.
+// A single hit, an active steering input or a long clean straight never pauses.
+function unattended(dt){
+ const p=racePlayer;
+ if(abs(p.turn)>.045){p.idle=p.idleHits=0;return false}
+ p.idle+=dt;
+ if(p.idle<15||p.idleHits<2||p.air||p.wall||p.scrape>0)return false;
+ p.idle=p.idleHits=0;p.unattended=true;return true
 }
 function drive(dt){
  if(phase!=='race')return;
@@ -6911,7 +7122,7 @@ function drive(dt){
  // Fine corrections near centre, full lock across the outer thumb arc.
  const thumb=clamp((abs(joyX)-.038)/.962);
  const steer=clamp(Number(!!held('right'))-Number(!!held('left'))+Math.sign(joyX)*thumb*(.87+.13*thumb),-1,1);
- const oldSpeed=v,curvature=laneCurvature(d,racePlayer.short);
+ const oldSpeed=v,apron=splitGrip(d),curvature=laneCurvature(d,racePlayer.short,apron);
  const bend=clamp(curvature*270,-1.15,1.15),inside=clamp(x*bend/4,-1,1);
  raceSlide(dt,steer,bend);
  if(nitro<.001)raceEmpty=true;
@@ -6924,10 +7135,11 @@ function drive(dt){
  let goal=brake?23:raceSlow?50:drifting?pace-5.7:turbo?min(110,pace+2*(93-pace)):fire?93:driftKick?87:pace;
  if(mapId===3&&!boost&&!brake)goal=min(goal,pace-16*passCaution(d,v));
  if(!racePlayer.wall||steer*racePlayer.wall<-.055)v+=clamp((goal-v)*3.22,-(brake?52:21),boost?(turbo?66:33):tune.accel)*dt*(racePlayer.air?.13:1);
- const forward=steerPlayer(dt,steer,curvature,oldSpeed);
+ const forward=steerPlayer(dt,steer,curvature,oldSpeed,apron);
  const prev=d;
  Object.assign(racePlayer,{x,d,dx,v,shield});
  courseAdvance(racePlayer,dt,forward);
+ trafficStep(dt);
  for(const b of bots){b.prev=b.d;raceBot(b,dt)}
  raceContacts();
  ({x,d,dx,v}=racePlayer);
@@ -7229,6 +7441,27 @@ function drawBurner(p1,p2,q1,q2,w,k){
  }
  g.restore()
 }
+// Small, deterministic trails projected from the outside rear fender.
+// They share the same camera and elevation as the car, including on the pass.
+function contactTrails(screen,scale,car,X,Z,yaw){
+ if(!(car.scrape>0)||car.air||Z>92||Z< -5)return;
+ const k=car.impactSide,c=cos(yaw),s=sin(yaw);
+ const x0=X+k*1.02*c-1.4*s,z0=Z-k*1.02*s-1.4*c,y0=(car.height||0)-1.4*(car.tilt||0);
+ g.save();g.globalCompositeOperation='lighter';
+ for(let i=0;i<12;i++){
+  let t=clamp(1-car.scrape+(i%4)*.09),r=.5+.5*sin(11.19*i+car.id);
+  if(t>=1)continue;
+  const point=a=>{
+   let spread=k*(.06+.62*r)*a,trail=(1.34+3.1*(.5+.5*cos(7.37*i)))*a;
+   return screen(x0+spread*c-trail*s,y0+.14*(1-a)+(.1+.58*r)*sin(a*PI),z0-trail*c-spread*s)
+  };
+  const [p,q,n]=point(t),[a,b,m]=point(max(0,t-.081));
+  if(n<1||m<1||p<0||p>W||q<0||q>H)continue;
+  g.globalAlpha=.92*(1-t);
+  line(i%3?'#ffae39':'#fff4bc',clamp(.019*scale*H/n,.85,2.2),p,q,a,b)
+ }
+ g.restore()
+}
 function paintFX(screen,scale,eye,myaw,foes=[]){
  function project(X,Y,Z){if(mapId===3){let q=passRelative(Z,X);return screen(q.x,Y+q.lift,q.z)}return screen(worldAbs(Z,X),Y+ridgeOffset(Z,d),Z-d)}
  g.save();
@@ -7253,6 +7486,8 @@ function paintFX(screen,scale,eye,myaw,foes=[]){
  if(mapId===1)paintVerge(screen,scale);
  else wheelWater(screen,scale,eye,myaw,foes);
  g.globalAlpha=1;
+ contactTrails(screen,scale,racePlayer,0,0,myaw);
+ for(const {b,cx,z,o,away} of foes)if(!away&&b.scrape>0)contactTrails(screen,scale,b,cx,z,o);
  paintClouds(screen,scale);
  g.globalAlpha=1;
  // Real lane positions. A raised label remains clear when the road is crowded.
@@ -7676,13 +7911,13 @@ function pauseMenu(w,h){
  box(0,0,w,h,P?'#040a11da':grad(0,0,w*.87,0,'#060b13ff','#070f1aef','#08131fc1','#050e1796'));
  topTools(w);
  caps('PAUSED',x,Y-147,10,copper);
- type('比赛暂停',x,Y-110,30,white,'left',730);
+ type(racePlayer.unattended?'长时间未转向，已暂停':'比赛暂停',x,Y-110,racePlayer.unattended?21:30,white,'left',730);
  type(T.name+'   /   '+(scenic?'自由试驾':modeNames[mode])+'   /   '+clock(Math.round(elapsed*1000)),x,Y-78,13,white);
  line(hair,.8,x,Y-58,x+a,Y-58);
- type('摇杆控制方向，撞墙后朝路内转向',x,Y-40,12,mist);
+ type('擦墙会减速，松开摇杆或向路内转向即可脱离',x,Y-40,12,mist);
  type('时速 116 以上，转向时按住漂移，蓄力后松开',x,Y-20,12,mist);
- type('白色主路自然通过，向青色箭头转入近道',x,Y+1,12,white);
- type('进近道需同向漂移，或刹至 210 km/h 以内',x,Y+21,12,cyan);
+ type('白色箭头沿主路前行，青色箭头指向捷径',x,Y+1,12,white);
+ type('向捷径转向，同时漂移或刹至 210 km/h 以内',x,Y+21,12,cyan);
  action('resume','继续比赛',X,Y+63,a,45);
  action('start','重新开始',x+a*.245,Y+118,a*.49,42,false);
  action('exit','返回选赛',x+a*.76,Y+118,a*.48,42,false);
@@ -7981,19 +8216,20 @@ function speedDial(w,h){
 function forkDial(h){
  const f=approachingFork(d,98);
  if(!f||racePlayer.wall||phase!=='race')return;
- const y=h-(portrait?149:141),X=69,ready=racePlayer.choice;
+ const y=h-(portrait?149:141),X=69,ready=racePlayer.short?f.side:racePlayer.choice;
  g.save();
  g.globalAlpha=clamp((98-f.start+d)/16);
  plate(X-59,y-13,118,26,'#08111ce0',6,'#f7faff3a');
  for(const k of [-1,1]){
   const cut=k===f.side,clr=cut?'#68ffdb':white,active=ready===k,x=X+k*29;
   if(active)plate(x-28,y-11,56,22,clr,4);
+  else if(!cut&&!ready)plate(x-28,y-11,56,22,'#ffffff21',4);
   const color=active?ink:clr;
   type(cut?'捷径':'主路',x-6*k,y,11.9,color,'center',680);
   g.save();g.translate(x+17*k,y);if(cut)g.scale(k,1);else g.rotate(-PI/2);arrows(0,0,color,.64);g.restore()
  }
  if(!ready&&(!expandedMap||portrait)){
-  const hint=racePlayer.turnHold&&!racePlayer.forkReady?'捷径需刹车或漂移':'';
+  const hint=racePlayer.turnHold&&!racePlayer.forkReady?'刹至 210 或同向漂移':'';
   if(hint){g.save();dashShadow();type(hint,X,y-25,10.8,white,'center',650);g.restore()}
  }
  g.restore()
