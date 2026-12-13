@@ -1391,7 +1391,7 @@ function buildFalcon(lod,{patch,quad,span,interp,mix,smooth}){
 // Optical centre of each axle is +/- 1.365 m. +Z is the direction of travel.
 function buildCobra(lod,{patch,quad,span,interp,mix,smooth}){
  const {PI,abs,sin,cos,sqrt,max,min,exp}=Math,tau=PI*2;
- const blue=0x085bbe, ivory=0xfff6e0,alloy=0xcbd0ce,dark=0x1e2430,jet=0x080a0e,steel=0x595f6a,red=0xe32111;
+ const racingGreen=0x19764a, ivory=0xfff6e0,alloy=0xcbd0ce,dark=0x1e2430,jet=0x080a0e,steel=0x595f6a,red=0xe32111;
  const R=-2.27,F=2.307,A=1.365,RW=.373;
  const gauss=(x,m,w)=>exp(-(((x-m)/w)**2));
  const w=z=>.909+.063*gauss(z,-1.37,.72)+.049*gauss(z,1.39,.79)-.028*smooth(2,2.34,abs(z));
@@ -1417,23 +1417,23 @@ function buildCobra(lod,{patch,quad,span,interp,mix,smooth}){
  const u0=n=>lod?1:n;
  const near=(p,q)=>stations.filter(z=>z>=p-.0001&&z<=q+.0001);
  for(const s of [-1,1]){
-  patch(stations,cross,blue,1,(z,t)=>top(s,z,t));
+  patch(stations,cross,racingGreen,1,(z,t)=>top(s,z,t));
   for(let [a,b] of [[R,-A-RW],[-A+RW,A-RW],[A+RW,F]]){
    const Z=near(a,b);
-   patch(Z,lod?1:[0,.17,.281,.365,.546,.69,.77,.81,.84,.9,.95,1],blue,1,(z,t)=>side(s,z,mix(.171,edge(z),t)));
+   patch(Z,lod?1:[0,.17,.281,.365,.546,.69,.77,.81,.84,.9,.95,1],racingGreen,1,(z,t)=>side(s,z,mix(.171,edge(z),t)));
    patch(Z,1,jet,0,(z,t)=>interp(side(s,z,.171),[0,.151,z],t));
   }
   // Recessed wheelhouses; narrow rolled lips give a crisp highlight.
   for(let c of axles){
    const ring=(u,rad,b)=>side(s,c-rad*cos(u),.338+rad*sin(u),b);
    const Z=arch(c);
-   patch(Z,u0(5),blue,1,(z,t)=>side(s,z,mix(.338+sqrt(max(0,RW*RW-(z-c)**2)),edge(z),t)));
+   patch(Z,u0(5),racingGreen,1,(z,t)=>side(s,z,mix(.338+sqrt(max(0,RW*RW-(z-c)**2)),edge(z),t)));
    if(lod)continue;
    const aa=span(r,0,PI);
    patch(aa,1,jet,0,(u,t)=>[s*.63,.338+t*.388*sin(u),c-t*.388*cos(u)]);
    patch(aa,1,jet,0,(u,t)=>ring(u,RW,-t*.36));
-   patch(aa,1,blue,1,(u,t)=>ring(u,RW+.012*t,.004+.01*t));
-   patch(aa,2,blue,1,(u,t)=>ring(u,RW+.012+.019*t,.014-.013*t));
+   patch(aa,1,racingGreen,1,(u,t)=>ring(u,RW+.012*t,.004+.01*t));
+   patch(aa,2,racingGreen,1,(u,t)=>ring(u,RW+.012+.019*t,.014-.013*t));
    for(let k of [-1,1])patch(1,1,jet,0,(u,t)=>side(s,c+k*RW,.17+.168*u,-.33*t))
   }
   for(let [a,b] of [[R,-1.749],[.638,F]]){
@@ -1445,12 +1445,12 @@ function buildCobra(lod,{patch,quad,span,interp,mix,smooth}){
    let z=.841+u*.973,x=v*(.402-.083*u);
    return top(s,z,x/w(z),.005+(.024+.071*u)*(1-.082*v*v)+h)
   };
-  patch(u0(7),u0(5),blue,1,(u,v)=>scoop(u,v));
+  patch(u0(7),u0(5),racingGreen,1,(u,v)=>scoop(u,v));
   ribbon((u,x)=>scoop(u,x/(.402-.083*u),.004),u0(7));
-  patch(u0(7),1,blue,1,(u,v)=>interp(scoop(u,1),top(s,.841+u*.973,(.455-.084*u)/w(.841+u*.973)),v));
+  patch(u0(7),1,racingGreen,1,(u,v)=>interp(scoop(u,1),top(s,.841+u*.973,(.455-.084*u)/w(.841+u*.973)),v));
   for(let k of [0,1]){
    let z=.841+.973*k;
-   patch(u0(5),1,blue,1,(u,v)=>interp(scoop(k,u),top(s,z,u*(.455-.084*k)/w(z)),v));
+   patch(u0(5),1,racingGreen,1,(u,v)=>interp(scoop(k,u),top(s,z,u*(.455-.084*k)/w(z)),v));
   }
   if(!lod){
    patch(4,1,jet,0,(u,v)=>{let p=scoop(1,.943*u);return [p[0],p[1]-.013-.056*v,p[2]+.004]});
@@ -1472,16 +1472,16 @@ function buildCobra(lod,{patch,quad,span,interp,mix,smooth}){
   const panels=[[-1.986,-1.817,1],[-1.817,-.831,2],[-.831,-.73,1],[-.73,.008,1],[.008,.068,1],[.068,.702,2],[.702,.819,1]];
   for(const [a,b,m] of panels){
    const n=lod?1:abs(b-a)>.35?8:2;
-   const Z=span(n,a,b),color=m===2?jet:blue;
+   const Z=span(n,a,b),color=m===2?jet:racingGreen;
    patch(Z,lod?2:7,color,m,(z,u)=>lens(z,u*(m===2?.902:1)));
    if(m===2){
-    patch(Z,1,blue,1,(z,u)=>lens(z,.902+.098*u));
+    patch(Z,1,racingGreen,1,(z,u)=>lens(z,.902+.098*u));
     if(!lod){
      patch(Z,1,alloy,5,(z,u)=>lens(z,.9+.015*u,.005));
      for(let z of [a,b])patch(8,1,alloy,5,(u,v)=>lens(z+.01*v,.91*u,.005))
     }
    }else if(b<=.068)ribbon((z,x)=>lens(z,x/abs(lens(z,1)[0]),.006),Z);
-   patch(Z,u0(4),blue,1,(z,t)=>flank(z,t));
+   patch(Z,u0(4),racingGreen,1,(z,t)=>flank(z,t));
   }
   const sideGlass=(z,t,h=0)=>{
    let u=z+(.085-.045*t)*smooth(-.45,-1.09,z)-.053*t*smooth(.078,.631,z);
@@ -1520,7 +1520,7 @@ function buildCobra(lod,{patch,quad,span,interp,mix,smooth}){
    // Bullet mirror and its chrome stalk.
    const mirror=(u,t)=>[s*(.947+.102*sin(tau*u)*cos(t)),.926+.058*cos(tau*u)*cos(t),.485+.116*sin(t)];
    patch(10,1,steel,5,(u,v)=>[s*(.793+.146*v+.016*sin(tau*u)),.808+.118*v,.49+.026*cos(tau*u)]);
-   patch(16,6,blue,1,(u,v)=>mirror(u,-.302+1.84*v));
+   patch(16,6,racingGreen,1,(u,v)=>mirror(u,-.302+1.84*v));
    patch(16,1,alloy,5,(u,v)=>interp(mirror(u,-.302),[s*.947,.926,.445],v));
    patch(16,1,steel,2,(u,v)=>interp(mirror(u,-.351),[s*.947,.926,.442],v));
    // Outboard quarter intake, tapering into the door scallop.
@@ -1531,8 +1531,8 @@ function buildCobra(lod,{patch,quad,span,interp,mix,smooth}){
   const fascia=(z,t,y,e=0)=>[s*w(z)*t,y,bend(t,z)+Math.sign(z)*e];
   for(let z of [R,F]){
    const rear=z<0;
-   patch(cross,1,blue,1,(t,v)=>interp(fascia(z,t,.171),top(s,z,t),v));
-   patch(u0(6),1,blue,1,(u,v)=>interp(fascia(z,1,.171+u*(edge(z)-.171)),side(s,z,.171+u*(edge(z)-.171)),v));
+   patch(cross,1,racingGreen,1,(t,v)=>interp(fascia(z,t,.171),top(s,z,t),v));
+   patch(u0(6),1,racingGreen,1,(u,v)=>interp(fascia(z,1,.171+u*(edge(z)-.171)),side(s,z,.171+u*(edge(z)-.171)),v));
    const lip=[[-.066,.0],[-.056,.069],[-.035,.092],[.018,.109],[.044,.094],[.053,.041],[.049,.0]];
    const ys=rear?.431:.4;
    const bumper=(u,v)=>{
@@ -1572,8 +1572,8 @@ function buildCobra(lod,{patch,quad,span,interp,mix,smooth}){
    let p=top(s,R,t),h=(1-t**6)*.096+.017;
    return [p[0],p[1]+u*h+k,p[2]+.112-.214*u]
   };
-  patch(cross,u0(3),blue,1,(t,u)=>lip(t,u));
-  patch(cross,1,blue,1,(t,u)=>interp(lip(t,1),back(w(R)*t,top(s,R,t)[1]-.056,.0),u));
+  patch(cross,u0(3),racingGreen,1,(t,u)=>lip(t,u));
+  patch(cross,1,racingGreen,1,(t,u)=>interp(lip(t,1),back(w(R)*t,top(s,R,t)[1]-.056,.0),u));
   ribbon((u,x)=>lip(x/w(R),u,.005),1);
   ribbon((u,x)=>{
    const p=interp(lip(x/w(R),1),back(x,top(s,R,x/w(R))[1]-.056,.0),u);
@@ -2347,7 +2347,7 @@ void main(){
     if(!stripePaint&&uState.x<.5&&vWheel<.5){
       if(carType==1.)paint=mix(vec3(.685,.728,.77),vec3(1.,.993,.945),pearl);
       else if(carType==2.)paint=mix(vec3(.041,.318,.413),vec3(.541,.906,.983),pearl);
-      else if(carType==3.)paint=mix(vec3(.013,.067,.393),vec3(.045,.397,.989),pearl);
+      else if(carType==3.)paint=mix(vec3(.008,.103,.043),vec3(.106,.565,.247),pearl);
       else if(m==1.)paint=mix(vec3(1.,.66,.007),vec3(1.,.865,.025),pearl);
       else if(m==2.)paint=mix(vec3(.393,.453,.498),vec3(.642,.687,.768),pearl);
       else paint=mix(vec3(.683,.034,.008),vec3(.926,.316,.056),pearl);
