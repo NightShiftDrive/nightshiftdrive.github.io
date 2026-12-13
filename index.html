@@ -3,7 +3,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#060814"><meta name="apple-mobile-web-app-capable" content="yes">
-<title>夜驰 V6.2 · 中国赛道 · NIGHT SHIFT</title>
+<title>夜驰 V6.3 · 中国赛道 · NIGHT SHIFT</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;width:100%;height:100%;background:#060814;color:white;overscroll-behavior:none;overflow:hidden}
@@ -24,7 +24,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0}
 #graphicsIssue p{color:#c4ccd4;margin:8px auto 18px;max-width:24em}
 #retrySmooth{font:700 15px system-ui;color:#0a0e12;background:linear-gradient(110deg,#ffdaaa,#ffa349);border:0;border-radius:5px;padding:13px 24px;cursor:pointer;justify-self:center}
 </style></head><body>
-<div id="safe"><main data-board="https://nightshiftdrive-scores.pages.dev/api"><canvas id="view"></canvas><canvas id="ui" tabindex="0" aria-label="夜驰 Ⅵ。选择横屏或竖屏，选车、选择赛道和赛制。数字键 1 到 4 选车。右上角可切换画质。卡顿、黑屏或闪退时建议选择流畅。纯竞速、道具赛和三圈跑圈赛。榜单可切换地图和模式。自动油门，手动转向，主路自然前行，转向配合漂移或刹车进入捷径，擦墙时松开方向或朝路内转向脱离，按住漂移并转向，松开加速。空白处拖动环视，行驶中松手自动回正。键盘 A D 转向，Shift 漂移，空格氮气，道具自动触发，C 切换赛道图，P 暂停，T 单人试驾，H 切换试驾界面。"></canvas><input id="victoryNote" type="text" aria-label="榜单留言，最多十二字" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" hidden><section id="graphicsIssue" role="alert" hidden><strong>游戏画面暂时中断</strong><p>可以稍等片刻，让画面自动恢复。<br>重新加载会返回首页，本局进度将丢失。</p><button id="retrySmooth" type="button">用流畅画质重新加载</button></section></main></div>
+<div id="safe"><main data-board="https://nightshiftdrive-scores.pages.dev/api"><canvas id="view"></canvas><canvas id="ui" tabindex="0" aria-label="夜驰 Ⅵ。选择横屏或竖屏，选车、选择赛道和赛制。数字键 1 到 4 选车。右上角可切换画质。卡顿、黑屏或闪退时建议选择流畅。纯竞速、道具赛和三圈跑圈赛。榜单可切换地图和模式。自动油门，手动转向，主路自然前行，转向配合漂移或刹车进入捷径，擦墙时松开方向或朝路内转向脱离，转向漂移时实时补充氮气，蓄力松开加速。干净过弯和漂移进入捷径可额外补充氮气。空白处拖动环视，行驶中松手自动回正。键盘 A D 转向，Shift 漂移，空格氮气，道具自动触发，C 切换赛道图，P 暂停，T 单人试驾，H 切换试驾界面。"></canvas><input id="victoryNote" type="text" aria-label="榜单留言，最多十二字" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" hidden><section id="graphicsIssue" role="alert" hidden><strong>游戏画面暂时中断</strong><p>可以稍等片刻，让画面自动恢复。<br>重新加载会返回首页，本局进度将丢失。</p><button id="retrySmooth" type="button">用流畅画质重新加载</button></section></main></div>
 <div id="welcome" role="status"><strong>NIGHTSHIFT <em>VI</em></strong><i></i>正在准备赛道</div>
 <script>
 // NIGHT SHIFT • original score, interactive driveline and race cues.
@@ -676,6 +676,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0}
         case 'go':
           tone(1109, 1109, .54, .178); tone(1661, 1661, .45, .066);
           tone(1479, 1479, .35, .087, .088); air(480, 3100, .45, .222, 0, .054);
+          break;
+        case 'bendCharge':
+        case 'cutCharge':
+          tone(831, 988, .104, .059);
+          tone(1245, 1319, .157, .054, .048);
+          if (name === 'cutCharge') tone(1661, 1976, .176, .045, .102);
           break;
         case 'pickup':
           tone(1109, 1109, .163, .13); tone(1661, 1661, .221, .119, .047);
@@ -2813,7 +2819,7 @@ function rampHeight(z){
 }
 function courseReset(car){
  Object.assign(car,{height:0,tilt:0,air:false,skipAirCam:false,flight:0,land:0,short:false,shortcut:null,
-  joinAt:-100,wallTime:0,scrape:0,impactSide:0,idle:0,idleHits:0,unattended:false,takeoff:0,airTime:0,airDuration:0,rampAt:-100,laps:0,turn:0,choice:0,turnAge:0,turnHold:0,forkReady:0})
+  joinAt:-100,wallTime:0,scrape:0,impactSide:0,idle:0,idleHits:0,unattended:false,takeoff:0,airTime:0,airDuration:0,rampAt:-100,laps:0,turn:0,choice:0,turnAge:0,turnHold:0,forkReady:0,driftReady:0,cutTicket:null,paidCut:null})
 }
 // A driver can still signal a turn on the common apron. The sign,
 // thumb indicator and steering simulation all use the same cut-off.
@@ -2822,7 +2828,7 @@ function approachingFork(z,range=106){
  return null
 }
 function clearChoice(c){
- c.choice=c.turnAge=c.turnHold=c.forkReady=0
+ c.choice=c.turnAge=c.turnHold=c.forkReady=c.driftReady=0
 }
 function courseChoice(c,dt){
  const f=approachingFork(c.d,65);
@@ -2832,11 +2838,14 @@ function courseChoice(c,dt){
  // Remember a short, deliberate touch even when the player has already
  // released the drift or brake. Merely being pushed to the right spot
  // (including by a car in front) never counts as a steering gesture.
- c.turnHold=max(0,c.turnHold-dt);c.forkReady=max(0,c.forkReady-dt);
+ c.turnHold=max(0,c.turnHold-dt);c.forkReady=max(0,c.forkReady-dt);c.driftReady=max(0,c.driftReady-dt);
  if(steer>.17){
   c.turnAge+=dt;
   if(c.turnAge>=.065)c.turnHold=.88;
-  if((drifting&&raceFlick===f.side)||(brake&&c.v<=210/3.6))c.forkReady=.88
+  if(drifting&&raceFlick===f.side){
+   c.forkReady=.88;
+   if(c.turnAge>=.065&&driftCharge>=.028)c.driftReady=.88
+  }else if(brake&&c.v<=210/3.6)c.forkReady=.88
  }else c.turnAge=0;
  const separation=abs(forkShift(c.d));
  const aligned=c.x*f.side>=max(.84,separation-5.1)&&c.dx*f.side>=-.7;
@@ -2881,6 +2890,7 @@ function courseAdvance(car,dt,forward=car.v){
    if(old>f.start)car.x+=forkShift(old);
    car.shortcut=f;
    if(!car.id){
+    car.cutTicket=car.driftReady>0?f:null;
     car.joinAt=old;audio.cue('pickup');
     clearChoice(car)
    }
@@ -6756,7 +6766,8 @@ let tune=handling[0],lapTimes=[],lapStart=0,lapPulse=0;
 function circuitCross(car,at){
  // Retain the fractional distance, suspension, steering, drift, battery
  // and speed. The next lap is not a new race or a cut in the camera.
- car.d-=N;car.laps++;
+ car.d-=N;car.laps++;car.paidCut=car.cutTicket=null;
+ if(!car.id)cornerRun=null;
  car.rampAt=-100;car.short=false;car.shortcut=null;clearChoice(car);
  if(car.id)return;
  lapTimes.push(at-lapStart);lapStart=at;lapPulse=1.65;
@@ -6765,7 +6776,72 @@ function circuitCross(car,at){
 }
 const gateSpacing=4.2,smokeLife=2.8;
 
+// Only track skill energy here. Passive regen, drafting and item refills
+// have separate sources and never inflate the number on the boost control.
+let nitroFX,cornerRun;
+function resetSkillCharge(){
+ nitroFX={flow:0,gain:0,kind:'',bonusTime:0,driftGain:0,tail:0,streak:0,
+  dirty:false,cornerCooldown:0};
+ cornerRun=null
+}
+function fillNitro(amount){
+ const old=nitro;
+ nitro=clamp(old+amount);
+ return nitro-old
+}
+function skillTick(dt){
+ const fx=nitroFX;
+ fx.dirty=false;fx.flow=0;
+ fx.tail=max(0,fx.tail-dt);fx.cornerCooldown=max(0,fx.cornerCooldown-dt);
+ fx.bonusTime=max(0,fx.bonusTime-dt);
+ if(!fx.bonusTime){fx.kind='';fx.gain=0}
+}
+function skillBonus(kind,amount){
+ const fx=nitroFX;
+ fx.gain=fillNitro(amount);
+ fx.kind=kind;fx.bonusTime=1.16;fx.cornerCooldown=1.95;
+ if(fx.gain>.0049)audio.cue(kind==='fork'?'cutCharge':'bendCharge')
+}
+function breakCleanLine(){
+ nitroFX.dirty=true;
+ racePlayer.cutTicket=null;
+ if(cornerRun)cornerRun.clean=false
+}
+// Award only when clear of the divider. The entrance gesture is latched
+// separately from the normal branch choice so braking alone cannot score.
+function checkSkillLine(dt,steer){
+ const p=racePlayer,fx=nitroFX;
+ const clean=!fx.dirty&&!p.air&&!p.wall&&raceBump<=0;
+ if(p.cutTicket){
+  const f=p.cutTicket;
+  if(!clean||p.shortcut!==f||!p.short)p.cutTicket=null;
+  else if(d>=f.nose+8){
+   if(p.paidCut!==f){skillBonus('fork',.12);p.paidCut=f}
+   p.cutTicket=null
+  }
+ }
+ // Detect a complete bend from the course heading. Hysteresis prevents
+ // retriggering on wiggles. The driver has to turn into it, carry speed,
+ // leave room at the rails and settle the car on the way out.
+ const bend=curve(d),dir=Math.sign(bend),load=abs(bend);
+ if(p.shortcut||approachingFork(d,58)||abs(forkShift(d))>.001){
+  cornerRun=null;return
+ }
+ if(cornerRun&&(load<.245||dir!==cornerRun.dir)){
+  const q=cornerRun;
+  if(clean&&q.clean&&q.distance>=32&&q.directed>=5.5&&q.angle>=.076&&
+     v>=36&&abs(dx)<8.5&&abs(x)<railRoom()-1&&!fx.cornerCooldown)skillBonus('corner',.06);
+  cornerRun=null
+ }
+ if(!cornerRun&&load>=.44)cornerRun={dir,distance:0,directed:0,angle:0,clean:true};
+ if(!cornerRun)return;
+ const q=cornerRun,metres=v*dt;
+ if(!clean||abs(x)>railRoom()-.36||v<30)q.clean=false;
+ q.distance+=metres;q.angle+=metres*load/270;
+ if(steer*dir>.065)q.directed+=metres
+}
 function resetRace(){
+ resetSkillCharge();
  tune=handling[carId];lapTimes=[];lapStart=lapPulse=0;
  d=v=dx=x=elapsed=hit=flash=raceBump=racePass=raceSlow=0;
  smokeTime=smokeHits=turbo=smokeResistance=0;smokeClouds=[];smokeWaves=[];lastSmoke=null;
@@ -6946,6 +7022,7 @@ function cleanRelease(){
  return driftCharge>=.255&&abs(x+dx*.13)<railRoom()-.13
 }
 function raceAbortDrift(){
+ nitroFX.flow=0;
  if(drifting||driftKick>0){drifting=false;driftCharge=driftKick=0;raceLock=true}
 }
 function raceSlide(dt,steer,bend){
@@ -6955,11 +7032,12 @@ function raceSlide(dt,steer,bend){
  if(drifting&&(brake||raceSlow>0||v<28||raceBump>0))raceAbortDrift();
  if(!racePlayer.air&&!racePlayer.wall&&!drifting&&down&&!brake&&!raceSlow&&raceBump<=0&&!raceLock&&!driftKick&&v>=32&&abs(steer)>.17){
   drifting=true;driftCharge=0;raceFlick=Math.sign(steer);
+  nitroFX.driftGain=nitroFX.streak=nitroFX.tail=0;
   dx+=raceFlick*1.2*tune.turn
  }
  if(drifting&&!down){
   if(cleanRelease()){
-   driftKick=.20+1.4*driftCharge;nitro=clamp(nitro+.082*driftCharge);
+   driftKick=.20+1.4*driftCharge;
    audio.cue('boost')
   }
   drifting=false;driftCharge=0
@@ -6970,7 +7048,16 @@ function raceSlide(dt,steer,bend){
  if(abs(driftAngle)<.0001)driftAngle=0;
  if(drifting){
   const speed=clamp(v/55,.48,1.16),line=clamp(raceFlick*bend);
-  driftCharge=clamp(driftCharge+dt*speed*tune.release*(.52+.35*line)*(.7+.3*abs(steer)))
+  const old=driftCharge;
+  driftCharge=clamp(old+dt*speed*tune.release*(.52+.35*line)*(.7+.3*abs(steer)));
+  // The first few ticks take up tyre slip. Then convert only the new
+  // charge into usable fuel, never the already banked part at release.
+  const delta=max(0,driftCharge-max(.024,old));
+  if(delta>0){
+   const fx=nitroFX;
+   fx.driftGain+=fillNitro(.18*delta/.976);
+   fx.flow=clamp(.65+.35*line);fx.streak+=dt;fx.tail=.68
+  }
  }
 }
 function raceContacts(){
@@ -6986,6 +7073,7 @@ function raceContacts(){
     if(b.finish||abs(dz)>=length||abs(a.height-b.height)>1.26)continue;
     const lateral=courseGapX(a,b),width=2.20+(i?0:abs(driftAngle)*1.5);
     if(abs(lateral)>=width)continue;
+    if(!i)breakCleanLine();
     changed=true;
     // The two local lane coordinates diverge at a fork. Check that there
     // really is room to push sideways before pinning both cars to an edge.
@@ -7086,6 +7174,7 @@ function steerPlayer(dt,steer,curvature,oldSpeed,apron){
   }
   x=side*(edge-.012);
   if(air){dx=0;return v}
+  breakCleanLine();
   const severity=clamp(max(0,side*dx)/13),before=v;
   if(raceBump<=0){
    // Lose 7% in a light brush, up to 46% on a hard strike. A second
@@ -7112,6 +7201,7 @@ function unattended(dt){
 }
 function drive(dt){
  if(phase!=='race')return;
+ skillTick(dt);
  const before=position();
  hit=max(0,hit-dt*2.8);flash=max(0,flash-dt*2.8);
  turbo=max(0,turbo-dt);smokeResistance=max(0,smokeResistance-dt);
@@ -7160,6 +7250,7 @@ function drive(dt){
  if(crossed&&!finalLap){circuitCross(racePlayer,elapsed+dt*crossing);d=racePlayer.d}
  elapsed+=dt*fraction;
  raceCollect(dt*fraction);
+ if(!crossed)checkSkillLine(dt,steer);
  if(before>position()&&racePass<0&&!driftKick){
   audio.cue('pass');racePass=.76
  }
@@ -7874,7 +7965,7 @@ function garage(w,h){
   itemIcon('烟幕',x+a*.48,tab+38,7,copper);type('烟幕减速后车',x+a*.48+15,tab+39,11.5,white)
  }else if(mode===2){
   type('率先完成 3 圈获胜   ·   单圈 '+raceDistance(1)+' 公里',x,tab+39,11.8,white)
- }else type('自动油门   ·   手动转向   ·   转弯时按住漂移',x,tab+39,11.8,mist);
+ }else type('自动油门   ·   手动转向   ·   漂移补充氮气',x,tab+39,11.8,mist);
  let Y=top+268,aw=a*.564;
  action('start','开始比赛',x+aw/2,Y,aw,47);
  let X=x+aw+14;
@@ -7896,10 +7987,6 @@ function pedal(id,title,X,Y,r,c,active){
   g.save();g.translate(0,-9);g.rotate(.51);plate(-5.6,-9,11.2,16,t,2.6);plate(-4,-5.4,8,4,active?c:ink,1.2);
   box(-4,3,8,1.8,active?c:ink);
   for(let k of [-4,4]){g.beginPath();g.moveTo(k,9);g.quadraticCurveTo(k-2,13,k-9,12);g.strokeStyle=t;g.lineWidth=1.6;g.stroke()}g.restore()
- }else if(id==='boost'){
-  itemIcon('双倍氮气',0,-6,7,t);
-  g.save();g.rotate(-PI*.468);
-  arc(0,0,r+1,0,6.08*nitro,cyan,2.3);g.restore()
  }else{
   arc(0,0,r-1,.74,2.39,c,1.4);
  }
@@ -7915,9 +8002,9 @@ function pauseMenu(w,h){
  type(T.name+'   /   '+(scenic?'自由试驾':modeNames[mode])+'   /   '+clock(Math.round(elapsed*1000)),x,Y-78,13,white);
  line(hair,.8,x,Y-58,x+a,Y-58);
  type('擦墙会减速，松开摇杆或向路内转向即可脱离',x,Y-40,12,mist);
- type('时速 116 以上，转向时按住漂移，蓄力后松开',x,Y-20,12,mist);
- type('白色箭头沿主路前行，青色箭头指向捷径',x,Y+1,12,white);
- type('向捷径转向，同时漂移或刹至 210 km/h 以内',x,Y+21,12,cyan);
+ type('时速 116 以上转向漂移，回充氮气，松开加速',x,Y-20,12,mist);
+ type('无碰撞过弯 +6%   ·   漂移进捷径 +12%',x,Y+1,12,white);
+ type('向青色箭头转向，同时漂移或刹至 210 km/h 以内',x,Y+21,12,cyan);
  action('resume','继续比赛',X,Y+63,a,45);
  action('start','重新开始',x+a*.245,Y+118,a*.49,42,false);
  action('exit','返回选赛',x+a*.76,Y+118,a*.48,42,false);
@@ -8234,6 +8321,145 @@ function forkDial(h){
  }
  g.restore()
 }
+// Precompute a fan of short paths from the outer edge of the drift pad.
+// All coordinates are relative to the boost pad. No per-frame allocation,
+// random numbers, extra render pass or collision state for the motes.
+const nitroPaths=Array.from({length:32},(_,i)=>{
+ const side=i%2?1:-1,seed=(n)=>((i*n+17)%97)/97;
+ const a=.14+1.34*seed(37),radius=41+6*seed(83);
+ const x=-9+side*radius*cos(a),y=87-radius*sin(a);
+ const angle=clamp(.88*a+.17+(seed(41)-.5)*.72,-.24,1.54);
+ const X=29.2*side*cos(angle),Y=29.2*sin(angle);
+ const cx=side*(44-18*a+9*(seed(23)-.5))-2;
+ const cy=(y+Y)*.46-17*max(0,1-a);
+ return {x,y,X,Y,cx,cy,angle:side>0?angle:PI-angle,size:i%3===0?1.65:.73+.50*seed(29),
+  delay:seed(53),life:.24+.18*seed(67)}
+});
+// Bake four tiny halos once, rather than constructing gradients per spark.
+let chargeLights;
+function buildChargeLights(){
+ return ['#ff9424','#ffd266','#32eaff','#48ffad'].map(color=>{
+  const c=layer(32,32),ctx=c.getContext('2d');
+  const rad=ctx.createRadialGradient(16,16,0,16,16,16);
+  rad.addColorStop(0,'#ffffff');rad.addColorStop(.13,color+'ef');
+  rad.addColorStop(.36,color+'87');rad.addColorStop(1,color+'00');
+  ctx.fillStyle=rad;ctx.fillRect(0,0,32,32);return c
+ })
+}
+function nitroStream(X,Y){
+ const f=nitroFX,after=.68-f.tail,age=1.16-f.bonusTime;
+ const shower=age<.49&&f.gain>.001,charging=after<.42&&f.driftGain>0&&nitro<.99999;
+ if(!charging&&!shower)return;
+ if(!chargeLights)chargeLights=buildChargeLights();
+ const count=tier===0?18:nitroPaths.length;
+ const burst=shower&&f.kind==='fork'?'#62ffbb':'#63eaff';
+ g.save();g.translate(X,Y);g.lineCap='round';
+ const alpha=g.globalAlpha;
+ for(let i=0;i<count;i++){
+  const p=nitroPaths[i],boosted=shower&&(!charging||i%2===0);
+  let t;
+  if(boosted){
+   t=(age-p.delay*.094)/(p.life*.91);
+   if(t<0||t>1)continue
+  }else{
+   // Several motes launch together on the first input. Released energy
+   // finishes its flight after the player's thumb lifts.
+   t=((f.streak+after)/p.life+p.delay)%1;
+   if(t*p.life<after||t*p.life>f.streak+.078)continue
+  }
+  const b=t*(.45+.55*t),a=1-b,prev=max(0,b-(.045+.105*b)*p.size),q=1-prev;
+  const x=a*a*p.x+2*a*b*p.cx+b*b*p.X,y=a*a*p.y+2*a*b*p.cy+b*b*p.Y;
+  const x0=q*q*p.x+2*q*prev*p.cx+prev*prev*p.X,y0=q*q*p.y+2*q*prev*p.cy+prev*prev*p.Y;
+  const c=boosted?burst:b<.36?'#ffbb4a':b<.51?'#fff0a6':'#60ebff';
+  const s=p.size*(.77+.44*b),strength=clamp(t*8)*clamp((1-t)*11);
+  g.globalAlpha=alpha*strength;
+  line('#04202461',s*2.3,x0,y0,x,y);
+  line(c,s*1.15,x0,y0,x,y);
+  const tint=boosted?(f.kind==='fork'?3:2):b<.36?0:b<.51?1:2,rad=s*4.1;
+  g.drawImage(chargeLights[tint],x-rad,y-rad,rad*2,rad*2);
+  ring(x,y,s*.79,'#ffffff');
+  if(t>.84){
+   g.globalAlpha=alpha*strength*(t-.84)*6;
+   arc(0,0,30,p.angle-.125,p.angle+.125,'#edffff',3.9)
+  }
+ }
+ g.restore()
+}
+// The bolt, charge ring and skill receipt occupy the original thumb area.
+// Nothing here changes the touch targets or advances the simulation.
+function boostControl(X,Y,title,active){
+ const f=nitroFX,r=29;
+ tap('boost',X,Y,2*r+10,2*r+10);
+ const bonus=f.bonusTime>0,age=1.16-f.bonusTime,full=nitro>=.99999;
+ const live=f.flow>0&&!full,show=bonus||f.tail>0;
+ const shade=bonus&&f.kind==='fork'?'#6fffc8':'#76efff';
+ const hot=active&&!live,fg=hot?ink:white;
+ const pulse=.5+.5*sin(f.streak*15),strength=live?.72+.28*pulse:bonus?clamp(1-age/.6):0;
+ g.save();g.translate(X,Y);g.lineCap='round';g.lineJoin='round';
+ if(strength>0){
+  g.save();g.globalAlpha*=strength;
+  glow(0,0,44,44,shade+'b4');
+  arc(0,0,32.8,0,2*PI,shade+'51',2);
+  g.restore()
+ }
+ ring(0,0,31.6,'#07111ec4','#e2f7ff4b',.85);
+ ring(0,0,26.8,hot?grad(0,-27,0,27,'#e6fcff',cyan,'#34d1ef'):grad(0,-27,0,27,'#132e43e8','#0b1927e6','#08131ff2'),hot?cyan:'#9cbacf54',.9);
+ // The level is the actual tank, with a subdued moving surface while
+ // charging. Keep the icon legible against both snow and city lights.
+ if(show&&!hot){
+  g.save();g.beginPath();g.arc(0,0,26,0,PI*2);g.clip();
+  const y=26-52*nitro,dy=live?sin(f.streak*11)*1.8:0;
+  const path=()=>{g.beginPath();g.moveTo(-28,y);g.quadraticCurveTo(-14,y+dy,0,y);g.quadraticCurveTo(14,y-dy,28,y)};
+  path();g.lineTo(28,29);g.lineTo(-28,29);g.closePath();
+  g.fillStyle=grad(0,y-2,0,30,bonus&&f.kind==='fork'?'#11886e':'#0c839f','#084763');g.fill();
+  path();g.strokeStyle=shade+'a1';g.lineWidth=1.05;g.stroke();
+  g.restore()
+ }
+ const start=-PI*.468,sweep=6.08,tip=start+nitro*sweep;
+ arc(0,0,29.8,start,start+sweep,'#b4eaff37',2.65);
+ if(nitro>.001)arc(0,0,29.8,start,tip,show?shade:cyan,show?3.25:2.5);
+ if(show&&nitro>.001){
+  const col=bonus?shade:'#ffda83',added=bonus?f.gain:f.driftGain;
+  if(added>.001)arc(0,0,29.8,max(start,tip-added*sweep),tip,col,3.25);
+  const px=29.8*cos(tip),py=29.8*sin(tip);
+  glow(px,py,7,7,col+'e8');ring(px,py,2.25,'#ffffff');
+  if(live){
+   const t=tip-((1-f.streak*1.72%1)*min(2,nitro*sweep));
+   arc(0,0,29.8,max(start,t-.36),t,'#eeffffde',3.25)
+  }
+ }
+ if(bonus&&age<.46){
+  g.save();const t=age/.46;g.globalAlpha*=(1-t)**2;
+  arc(0,0,31+11*t,0,2*PI,shade,2.4-1.5*t);g.restore()
+ }
+ if(show){
+  const pct=full?100:min(99,floor(nitro*100));
+  const ax=pct===100?-16.6:-14;
+  if(!hot)dashShadow();
+  poly(hot?ink:live?'#fff0b1':shade,ax,-13,ax+6,-13,ax+2,-7,ax+5,-7,ax-3,1,ax-1,-5,ax-4,-5);
+  type(pct+'%',5.6,-6.3,pct===100?11.5:13,fg,'center',800,true)
+ }else itemIcon('双倍氮气',0,-6,7,hot?ink:cyan);
+ type(title,0,10.7,title==='氮气'?11.7:10.9,fg,'center',660);
+ g.restore();
+ if(show)skillReceipt(X,Y-48,f,bonus,full,shade);
+ return show
+}
+function skillReceipt(X,Y,f,bonus,full,shade){
+ const rate=bonus?f.gain:f.driftGain;
+ const amount=Math.round(rate*100);
+ const title=bonus?(f.kind==='fork'?'捷径':'过弯'):'漂移';
+ const tag=amount>0?'+'+amount+'%':full||bonus?'已满':'充能';
+ const name=tag==='已满'?'氮气':title;
+ const c=tag==='已满'?cyan:bonus?shade:'#ffcc77';
+ const appear=bonus?clamp((1.16-f.bonusTime)*10):clamp(f.streak*14);
+ const fade=clamp((bonus?f.bonusTime:f.tail)*5.5);
+ g.save();g.translate(X-2,Y+3*(1-appear));g.globalAlpha*=fade*(.58+.42*appear);
+ plate(-41,-10,82,20,'#061222ee',4,shade+'63');
+ line(c,2,-39,-5,-39,5);
+ type(name,-19,0,11.5,white,'center',650);
+ type(tag,17,0,tag[0]==='+'?13.4:11.5,c,'center',800,tag[0]==='+');
+ g.restore()
+}
 function cockpit(w,h){
  const mid=w/2,P=portrait,solo=scenic;
  if(!solo){raceHeader(w);radar(w,h)}
@@ -8244,13 +8470,14 @@ function cockpit(w,h){
  // The road and radar already show jumps, forks and pickups. Keep feedback on
  // the corresponding controls, leaving the vanishing point below the mirror clear.
  const release=drifting&&cleanRelease();
+ nitroStream(bx+9,by-87);
  pedal('drift',release?'松开加速':'漂移',bx,by,37,gold,drifting||held('drift'));
  const charge=!solo&&turbo>0?'×2 '+turbo.toFixed(1)+'s':'氮气';
- pedal('boost',charge,bx+9,by-87,29,cyan,boost);
+ const receipt=boostControl(bx+9,by-87,charge,boost);
  pedal('brake','刹车',bx-79,by+12,24,'#ffb8a7',brake);
  if(solo)g.restore();
  if(!solo&&mode===1&&lastSmoke&&lastSmoke.time>=-1.65){
-  const X=bx+9,Y=by-132;
+  const X=bx+9,Y=by-(receipt?161:132);
   g.save();dashShadow();
   itemIcon('烟幕',X-12,Y,7,amber);
   type('×'+smokeHits,X+7,Y,12,white,'center',700);
